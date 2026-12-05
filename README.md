@@ -43,11 +43,40 @@ Fitted on the 12 public practice snapshots (ground truth included in the kit).
    growers (≤ 3 in the practice set, vs ≥ 10 in a quiet week), so with ≥ 100
    eligible games and ≤ 3 smooth growers the answer is the empty list — the
    only way to score on a no-breakout week.
-6. Otherwise list the games with P ≥ 0.25, likeliest first, at most 10.
+6. Otherwise list the games above a week-type P threshold (v3),
+   likeliest first, at most 10: P ≥ 0.20 in a hot week (≥ 20 smooth
+   growers) and P ≥ 0.30 in a quiet week. The smooth-grower count
+   predicts the breakout count, so the marginal pick in a hot week is
+   likelier a hit.
 
 ## Scores (official checker, `node examples/reference/checker/pack/main.ts`)
 
-### v2 (current — `main.py`, 19 features incl. `last_max`)
+### v3 (current — `main.py`, same 19-feature weights as v2, week-type threshold)
+
+- **Leave-one-snapshot-out (honest generalization, model re-trained on 11
+  snapshots per test): avg 0.690, 11/12 pass @0.4, 11/12 pass @0.2, 10/12
+  pass @0.6, 88/96 dev points.** Per-test LOSO: p01 0.000, p02 0.613, p03
+  0.765, p04 0.655, p05 0.494, p06 0.610, p07 0.650, p08 0.768, p09 0.719,
+  p10–p12 1.000. Expected hidden set ≈ 84/100 (vs ≈ 82 for v2).
+- **In-sample (final model trained on all 12): avg 0.700, 11/12 @0.4,
+  10/13 @0.6, 96/104 dev points.** Optimistic — the model saw these
+  snapshots in training.
+- **`makefun grade-local --driver process`: 92/100, 12/13 tests passed**
+  (only p01 fails at the dev bar 0.4; same pass count as v2).
+- **Caveat:** the 20-grower split and the 0.20/0.30 levels were chosen
+  with knowledge of the P-threshold grid, so the +0.021 LOSO gain over
+  v2 is partly selection bias — the honest hidden-set gain is likely
+  smaller. Counter-evidence for robustness: every nearby split
+  (15/18/20/22/25) also beats v2 (LOSO 0.679–0.694), and the gain comes
+  from 3 snapshots (p02 +0.144, p06 +0.091, p07 +0.067) against 1 loss
+  (p05 −0.059, the one hot week whose smooth growers under-delivered).
+- **Rejected v3 variants (all LOSO, same judge):** adaptive k by
+  expected-score MC 0.648/0.652/0.623 (miscalibrated P overstates the
+  breakout count in quiet weeks); +`early_slope` for new games 0.654;
+  +interactions `sg×fav`/`sg×sess`/`last_max×sg` 0.665; dropping
+  `spike_hi`/`spike_mid` 0.669 (no change).
+
+### v2 (superseded — `main.py` weights unchanged in v3, fixed P ≥ 0.25)
 
 - **Leave-one-snapshot-out (honest generalization, model re-trained on 11
   snapshots per test): avg 0.669, 11/12 pass @0.4, 11/12 pass @0.2, 7/12

@@ -20,7 +20,12 @@ Method (fitted on the 12 public practice snapshots, ground truth included):
     growers (<= 3 in the practice set, vs >= 10 in a quiet week), so with
     >= 100 eligible games and <= 3 smooth growers the answer is the empty
     list (the only way to score on a no-breakout week).
-  * otherwise list the games with P >= 0.25, likeliest first, at most 10.
+  * otherwise list the games with P above a week-type threshold,
+    likeliest first, at most 10: P >= 0.20 in a hot week (many smooth
+    growers, so many true breakouts) and P >= 0.30 in a quiet week
+    (few true breakouts, so be selective). The smooth-grower count
+    predicts the breakout count (14 growers -> 2 breakouts, 47 -> 16
+    in the practice set).
 
 Pure stdlib, no network, no randomness: the same input always yields the
 same output bytes. Reads MAKEFUN_INPUT_DIR/<id>.in (default /input), writes
@@ -122,7 +127,12 @@ def predict(snap):
         p = proba(feats(g))
         scored.append((p, g["id"]))
     scored.sort(key=lambda t: (-t[0], t[1]))
-    k = sum(1 for p, _ in scored if p >= 0.25)
+    # Week-type threshold (v3): a hot week has many true breakouts, so the
+    # marginal pick is likelier a hit -- include more (P >= 0.20); a quiet
+    # week has few, so be selective (P >= 0.30). Smooth-grower count is the
+    # week-type signal (it already drives the fingerprint above).
+    thresh = 0.20 if smooth >= 20 else 0.30
+    k = sum(1 for p, _ in scored if p >= thresh)
     k = max(1, min(10, k))
     return [gid for _, gid in scored[:k]]
 
